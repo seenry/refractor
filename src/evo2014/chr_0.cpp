@@ -7,7 +7,7 @@ Chromosome_0::Chromosome_0(std::vector<int>& topology_) {
 	genome.resize(topology.size() - 1);
 	for (int layer = 0; layer + 1 < topology.size(); layer++) {
 		genome[layer].d = PARLAY_M0(topology[layer],
-			                           topology[layer + 1]);
+		                            topology[layer + 1]);
 		genome[layer].dims = { topology[layer], topology[layer + 1] };
 	}
 }

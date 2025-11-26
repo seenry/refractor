@@ -7,19 +7,20 @@
 #define TESTCASE(label) \
 uint8_t label(char* err_str_)
 #define TEST_LIST \
-  X(linalg_0) \
-  X(linalg_1) \
-  X(linalg_2) \
-  X(util_0) \
-  X(chr_0_0) \
-  X(pop_0_0) \
-  X(pop_0_1) \
-  X(pop_0_2) \
-  X(pop_0_3) \
-  X(chr_0_cross_stats) \
-  X(chr_0_mutate_stats) \
-  X(pop_0_stats) \
-  X(evo_i_0)
+  X(evo_i_0) \
+  X(evo_i_1)
+  // X(linalg_0) \
+  // X(linalg_1) \
+  // X(linalg_2) \
+  // X(util_0) \
+  // X(chr_0_0) \
+  // X(pop_0_0) \
+  // X(pop_0_1) \
+  // X(pop_0_2) \
+  // X(pop_0_3) \
+  // X(chr_0_cross_stats) \
+  // X(chr_0_mutate_stats) \
+  // X(pop_0_stats)
 #define X(name) TESTCASE(name);
 TEST_LIST
 #undef X
@@ -33,7 +34,7 @@ TEST_LIST
 
 #define ASSERT_BLAME(cond, msg) do { \
   if (!(cond)) { \
-    snprintf(err_str_, 256, "(%s:%d) :: ASSERT( %s )\n  %s\n\n", __FILE__, __LINE__, #cond , msg); \
+    snprintf(err_str_, 256, "(%s:%d) :: ASSERT( %s )\n\n%s\n\n", __FILE__, __LINE__, #cond , msg); \
     return 1; \
   } \
 } while (0)

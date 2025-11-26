@@ -1,9 +1,7 @@
 #pragma once
 
-#include <vector>
-
 #include "parlay.h"
-
+#include <vector>
 #include "portprio/linalg.h"
 
 class Chromosome_0 {

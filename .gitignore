@@ -2,3 +2,6 @@ build/
 monty
 run_tests
 *.swp
+par.csv
+seq.csv
+ga_comparison.png
