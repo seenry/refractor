@@ -15,6 +15,10 @@ TEST_CPP := $(shell find ./test/ -name '*.cpp')
 TEST_OS := $(filter-out ./test/build/s/main.o, $(patsubst ./src/%.cpp,./test/build/s/%.o,$(SRCS)))
 TEST_OT := $(patsubst ./test/%.cpp,./test/build/t/%.o,$(TEST_CPP))
 
+BENCH_SRCS := $(filter-out ./src/main.cpp, $(SRCS))
+BENCH_OBJS := $(patsubst ./src/%.cpp,./test/build/b/%.o,$(BENCH_SRCS))
+BENCH_MAIN := ./test/build/b/bench.o
+
 all: $(EXE)
 
 $(EXE): $(OBJS)
@@ -36,11 +40,21 @@ test/build/t/%.o: test/%.cpp
 run_tests: $(TEST_OS) $(TEST_OT)
 	@$(CC) $(LNK) $(DFLAGS) $^ -o run_tests
 
-.PHONY: all run_tests clean debug libraries
+test/build/b/%.o: src/%.cpp | libraries
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) $(INC) -c $< -o $@
+test/build/b/bench.o: test/bench.cpp
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) $(INC) -I$(PWD)/test -c $< -o $@
+bench: $(BENCH_OBJS) $(BENCH_MAIN)
+	@$(CC) $(LNK) $(CFLAGS) $^ -o bench
+
+.PHONY: all run_tests bench clean debug libraries
 
 clean:
 	@echo "  cleaning...";  \
 	rm -f monty; \
+	rm -f bench; \
 	rm -rf build/ ; \
 	rm -rf test/build ; \
 	rm -f run_tests

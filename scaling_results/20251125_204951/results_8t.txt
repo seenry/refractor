@@ -1,0 +1,45 @@
+
+╔════════════════════════════════════════════════════════════╗
+║         evo_i_0 Genetic Algorithm Benchmark Suite          ║
+╚════════════════════════════════════════════════════════════╝
+
+╔════════════════════════════════════════════════════════════╗
+║              Thread Scaling Benchmark                      ║
+╚════════════════════════════════════════════════════════════╝
+
+Currently running with 8 thread(s).
+Note: To test with different thread counts, set PARLAY_NUM_THREADS before running.
+
+Example usage:
+  PARLAY_NUM_THREADS=1 ./bench --scaling > results_1t.txt
+  PARLAY_NUM_THREADS=2 ./bench --scaling > results_2t.txt
+  PARLAY_NUM_THREADS=4 ./bench --scaling > results_4t.txt
+  PARLAY_NUM_THREADS=8 ./bench --scaling > results_8t.txt
+
+Benchmark Configuration:
+  Population: 1024
+  Dimensions: 32
+  Generations: 100
+  Threads: 8
+
+Running 5 trials...
+  Trial 1/5... 42.97 ms
+  Trial 2/5... 42.13 ms
+  Trial 3/5... 43.88 ms
+  Trial 4/5... 42.34 ms
+  Trial 5/5... 43.16 ms
+
+============================================================
+Results Summary:
+------------------------------------------------------------
+Threads:            8
+Average Time:       42.90 ms
+Min Time:           42.13 ms
+Max Time:           43.88 ms
+Std Deviation:      0.62 ms
+Throughput:         2410951 evals/s
+Throughput:         2.41 M evals/s
+============================================================
+
+CSV Format (threads, avg_ms, throughput_M):
+8, 42.898, 2.411

@@ -5,3 +5,4 @@ run_tests
 par.csv
 seq.csv
 ga_comparison.png
+bench
