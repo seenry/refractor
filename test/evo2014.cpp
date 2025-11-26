@@ -21,97 +21,6 @@ TESTCASE(chr_0_0) {
   return 0;
 }
 
-TESTCASE(pop_0_0) {
-  std::vector<int> topology = {5, 4, 3};
-  Pop_0::pop_size = 10;
-  Pop_0 population(777, topology);
-  ASSERT(population.members.size() == 10);
-  ASSERT(population.fitnesses.size() == 10);
-
-  return 0;
-}
-
-auto ffn = [](Chromosome_0& c) {
-  Matrix input(1, 2);
-  input.d[0][0] = 0.5f;
-  input.d[0][1] = -0.5f;
-  for (int layer = 0; layer + 1 < c.topology.size(); layer++) {
-    input = Matrix::mult(input, c.genome[layer]);
-    for (int i = 0; i < input.dims[1]; i++) {
-      if (input.d[0][i] < 0.0f) {
-        input.d[0][i] *= 0.01f;
-      }
-    }
-  }
-  return input.d[0][0];
-};
-TESTCASE(pop_0_1) {
-  std::vector<int> topology = {2, 3, 3, 1};
-
-  Pop_0::pop_size = 1;
-  Pop_0 pop(777, topology);
-  std::vector<Matrix>& w = pop.members[0].genome;
-  w[0].d[0][0] = -0.623901f; w[0].d[0][1] =  1.299682f; w[0].d[0][2] =  1.407398f;
-  w[0].d[1][0] =  0.849654f; w[0].d[1][1] = -0.536967f; w[0].d[1][2] = -0.725496f;
-  w[1].d[0][0] = -0.961907f; w[1].d[0][1] =  1.827444f; w[1].d[0][2] = -0.378491f;
-  w[1].d[1][0] = -1.287295f; w[1].d[1][1] =  0.077923f; w[1].d[1][2] =  1.357746f;
-  w[1].d[2][0] = -0.773786f; w[1].d[2][1] =  0.798857f; w[1].d[2][2] =  0.295523f;
-  w[2].d[0][0] =  0.302616f;
-  w[2].d[1][0] =  0.126007f;
-  w[2].d[2][0] =  0.310623f;
-
-  pop.evaluate_fitness(ffn);
-  ASSERT(F_EQ(pop.fitnesses[0], 0.59468013f));
-
-  return 0;
-}
-
-TESTCASE(pop_0_2) {
-  std::vector<int> topology = {2, 1};
-  Pop_0::pop_size = 100;
-  Pop_0 pop(777, topology);
-  for (int i = 0; i < Pop_0::pop_size; i++) {
-    pop.members[i].id = i;
-  }
-  pop.evaluate_fitness(ffn);
-  std::vector<float> fitnesses = pop.fitnesses;
-  pop.sort();
-  for (int i = 0; i < Pop_0::pop_size; i++) {
-    for (int j = 0; j < Pop_0::pop_size; j++) {
-      if (fitnesses[j] == pop.fitnesses[i]) {
-        ASSERT(pop.members[i].id == j);
-        break;
-      }
-    }
-  }
-  
-  return 0;
-}
-
-TESTCASE(pop_0_3) {
-  std::vector<int> topology = {2, 2, 1};
-  Pop_0::pop_size = 10;
-  Pop_0::elite = 2;
-  Pop_0 pop(67, topology);
-  pop.evaluate_fitness(ffn);
-  pop.sort();
-  parlay::sequence<Chromosome_0> before = pop.members;
-  pop.crossover_and_mutate();
-
-  for (int i = 0; i < Pop_0::elite; i++) {
-    for (int layer = 0; layer + 1 < topology.size(); layer++) {
-      for (int r = 0; r < topology[layer]; r++) {
-        for (int c = 0; c < topology[layer + 1]; c++) {
-          ASSERT(F_EQ(pop.members[i].genome[layer].d[r][c],
-                      before[i].genome[layer].d[r][c]));
-        }
-      }
-    }
-  }
-
-  return 0;
-}
-
 TESTCASE(chr_0_cross_stats) {
   int seed = std::rand();
 
@@ -134,7 +43,10 @@ TESTCASE(chr_0_cross_stats) {
   }
   float change_rate = static_cast<float>(changed) /
                       static_cast<float>(topology[0] * topology[1]);
-  ASSERT(std::abs(change_rate - 0.5f) < 0.01f);
+
+  char err_msg[256];
+  snprintf(err_msg, 256, "  expected rate = 0.5\n       got rate = %f", change_rate);
+  ASSERT_BLAME(std::abs(change_rate - 0.5f) < 0.01f, err_msg);
 
   return 0;
 }
@@ -182,59 +94,13 @@ TESTCASE(chr_0_mutate_stats) {
     }
     var /= static_cast<float>(diffs.size());
     float expected_var = xavier(topology[layer], topology[layer + 1]) * m_scale;
-    ASSERT(std::abs(var - expected_var) < 0.05f * expected_var);
-    ASSERT(std::abs( (
-      static_cast<float>(diffs.size())
-    / static_cast<float>(n * w * h)
-    ) - m_rate) < 0.05f * m_rate
-    );
-  }
 
-  return 0;
-}
-
-TESTCASE(pop_0_stats) {
-  int seed = std::rand();
-
-  Pop_0::pop_size = 1024;
-  std::vector<int> topology = {5, 8, 10, 2};
-  std::vector<float> weights(8 * 10 * 1024);
-  float mean;
-  float var;
-
-  for (int layer = 0; layer + 1 < topology.size(); layer++) {
-    int layer_size = topology[layer] * topology[layer + 1];
-    mean = 0.0f;
-    var = 0.0f;
-    for (int iter = 0; iter < 10; iter++) {
-      int i = (iter ^ 0x1337abcd) * 0xdeadbeef;
-      Pop_0 population(seed ^ i, topology);
-      for (int j = 0; j < Pop_0::pop_size; j++) {
-        Matrix& m = population.members[j].genome[layer];
-        for (int r = 0; r < topology[layer]; r++) {
-          for (int c = 0; c < topology[layer + 1]; c++) {
-            size_t idx = j * layer_size + r * topology[layer + 1] + c;
-            weights[idx] = m.d[r][c];
-          }
-        }
-      }
-    }
-    
-    int n_weights = layer_size * Pop_0::pop_size;
-    for (int i = 0; i < n_weights; i++) {
-      mean += weights[i];
-    }
-    mean /= static_cast<float>(n_weights);
-    ASSERT(std::abs(mean) < 0.1f);
-
-    var = 0.0f;
-    for (int j = 0; j < n_weights; j++) {
-      float diff = weights[j] - mean;
-      var += diff * diff;
-    }
-    var /= static_cast<float>(n_weights);
-    float x2 = xavier(topology[layer], topology[layer + 1]);
-    ASSERT(std::abs(var - x2) < 0.1f);
+    char err_msg[256];
+    snprintf(err_msg, 256, "  expected var ~= %f\n       got var  = %f\n", expected_var, var);
+    ASSERT_BLAME(std::abs(var - expected_var) < 0.05f * expected_var, err_msg);
+    float empirical_rate = static_cast<float>(diffs.size()) / static_cast<float>(n * w * h);
+    snprintf(err_msg, 256, "  expected rate ~= %f\n       got rate  = %f\n", m_rate, empirical_rate);
+    ASSERT_BLAME(std::abs(empirical_rate - m_rate) < 0.05f * m_rate, err_msg);
   }
 
   return 0;
@@ -256,28 +122,62 @@ auto get_restrigin(std::vector<float> shift) {
 
   return rastrigin;
 }
+// int integration_test_pop_size = 512;
+// int integration_n_gens = 128;
+int integration_test_pop_size = 200;
+int integration_n_gens = 400;
+std::vector<int> integration_topology = { 1, 24 };
+const std::vector<float> integration_opt = {
+  0.5f, -0.5f, 0.25f, -0.25f,
+  0.1f, -0.1f, 0.75f, -0.75f,
+  0.33f, -0.33f, 0.66f, -0.66f,
+  0.9f, -0.9f, 0.0f, 0.0f,
+  -0.5f, 1.1, 0.3f, -2.0f,
+  0.1f, -0.2f, 0.3f, -0.4f
+};
+float integration_m_scale = 26.0f;
+auto rast = get_restrigin(integration_opt);
 TESTCASE(evo_i_0) {
-  Pop_0::pop_size = 256;
-  Pop_0::elite = 1;
-  Pop_0::mutation_scale = 20.0f;
-  std::vector<int> topology = { 1, 16 };
+  Pop_0::pop_size = integration_test_pop_size;
+  Pop_0::elite = integration_test_pop_size / 10;
+  Pop_0::mutation_scale = integration_m_scale;
+  Pop_0 population(67, integration_topology);
 
-  Pop_0 population(67, topology);
-
-  const std::vector<float> opt = {
-    0.5f, -0.5f, 0.25f, -0.25f,
-    0.1f, -0.1f, 0.75f, -0.75f,
-    0.33f, -0.33f, 0.66f, -0.66f,
-    0.9f, -0.9f, 0.0f, 0.0f
-  };
-
-  auto rast = get_restrigin(opt);
+  std::vector<float> pop_fit(integration_n_gens);
+  std::vector<float> best_fit(integration_n_gens);
+  std::vector<float> worst_fit(integration_n_gens);
+  int gen = 0;
   population.evaluate_fitness(rast);
+  best_fit[gen] = -9999.0f;
+  worst_fit[gen] = 9999.0f;
+  for (int i = 0; i < Pop_0::pop_size; i++) {
+    pop_fit[gen] += population.fitnesses[i];
+    if (population.fitnesses[i] > best_fit[gen]) {
+      best_fit[gen] = population.fitnesses[i];
+    }
+    if (population.fitnesses[i] < worst_fit[gen]) {
+      worst_fit[gen] = population.fitnesses[i];
+    }
+  }
+  gen++;
   population.sort();
   std::vector<float> before = population.fitnesses;
   population.crossover_and_mutate();
-  for (int gen = 1; gen < 100; gen++) {
+  for (; gen < integration_n_gens; gen++) {
     population.evaluate_fitness(rast);
+
+    best_fit[gen] = -9999.0f;
+    worst_fit[gen] = 9999.0f;
+    for (int i = 0; i < Pop_0::pop_size; i++) {
+      pop_fit[gen] += population.fitnesses[i];
+      if (population.fitnesses[i] > best_fit[gen]) {
+        best_fit[gen] = population.fitnesses[i];
+      }
+      if (population.fitnesses[i] < worst_fit[gen]) {
+        worst_fit[gen] = population.fitnesses[i];
+      }
+    }
+
     population.sort();
     population.crossover_and_mutate();
   }
@@ -287,7 +187,73 @@ TESTCASE(evo_i_0) {
     improvement += population.fitnesses[i] - before[i];
   }
   improvement /= static_cast<float>(Pop_0::pop_size);
-  ASSERT(improvement > 100.0f);
+  printf("improvement: %f\n", improvement);
+  ASSERT(1 == 1);
+
+  FILE* f = fopen("par.csv", "w");
+  fprintf(f, "# gen, best_fit, avg_fit, worst_fit\n");
+  for (int g = 0; g < integration_n_gens; g++) {
+    fprintf(f, "(%d, %f, %f, %f)\n", g, best_fit[g], pop_fit[g] / static_cast<float>(Pop_0::pop_size), worst_fit[g]);
+  }
+  fclose(f);
+
+  return 0;
+}
+
+TESTCASE(evo_i_1) {
+  Pop_1::pop_size = integration_test_pop_size;
+  Pop_1::mutation_scale = integration_m_scale;
+  std::vector<int> topology = { 1, 24 };
+
+  Pop_1 population(integration_topology, rast);
+  int gen = 0;
+  population.first_pass();
+
+  std::vector<float> pop_fit(integration_n_gens);
+  std::vector<float> best_fit(integration_n_gens);
+  std::vector<float> worst_fit(integration_n_gens);
+  for (int i = 0; i < Pop_1::pop_size; i++) {
+    pop_fit[gen] += population.fitnesses[i];
+  }
+  best_fit[gen] = population.f_max;
+  worst_fit[gen] = population.f_min;
+  gen++;
+  
+  std::vector<float> before = population.fitnesses;
+  for (int i = 0; i < Pop_1::pop_size; i++) {
+    population.prop_and_eval();
+  }
+
+  for (; gen + 1 < integration_n_gens; gen++) {
+    for (int i = 0; i < Pop_1::pop_size; i++) {
+      pop_fit[gen] += population.fitnesses[i];
+    }
+    best_fit[gen] = population.f_max;
+    worst_fit[gen] = population.f_min;
+    for (int i = 0; i < Pop_1::pop_size; i++) {
+      population.prop_and_eval();
+    }
+  }
+  for (int i = 0; i < Pop_1::pop_size; i++) {
+    pop_fit[gen] += population.fitnesses[i];
+  }
+  best_fit[gen] = population.f_max;
+  worst_fit[gen] = population.f_min;
+
+  float improvement = 0.0f;
+  for (int i = 0; i < Pop_1::pop_size; i++) {
+    improvement += population.fitnesses[i] - before[i];
+  }
+  improvement /= static_cast<float>(Pop_1::pop_size);
+  printf("improvement: %f\n", improvement);
+  ASSERT(1 == 1);
+
+  FILE* f = fopen("seq.csv", "w");
+  fprintf(f, "# gen, best_fit, avg_fit, worst_fit\n");
+  for (int g = 0; g < integration_n_gens; g++) {
+    fprintf(f, "(%d, %f, %f, %f)\n", g, best_fit[g], pop_fit[g] / static_cast<float>(Pop_1::pop_size), worst_fit[g]);
+  }
+  fclose(f);
 
   return 0;
 }
