@@ -13,7 +13,7 @@ OBJS := $(patsubst ./src/%.cpp,build/%.o,$(SRCS))
 
 TEST_CPP := $(shell find ./test/ -name '*.cpp')
 TEST_OS := $(filter-out ./test/build/s/main.o, $(patsubst ./src/%.cpp,./test/build/s/%.o,$(SRCS)))
-TEST_OT := $(patsubst ./test/%.cpp,./test/build/t/%.o,$(TEST_CPP))
+TEST_OT := $(filter-out ./test/build/t/bench.o, $(patsubst ./test/%.cpp,./test/build/t/%.o,$(TEST_CPP)))
 
 BENCH_SRCS := $(filter-out ./src/main.cpp, $(SRCS))
 BENCH_OBJS := $(patsubst ./src/%.cpp,./test/build/b/%.o,$(BENCH_SRCS))

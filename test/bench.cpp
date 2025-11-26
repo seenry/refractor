@@ -30,7 +30,6 @@ struct BenchConfig {
   int pop_size;
   int dimensions;
   int generations;
-  float mutation_scale;
   int elite;
   int num_threads;
   std::string name;
@@ -51,10 +50,13 @@ BenchResult run_benchmark(const BenchConfig& config, bool verbose = true) {
   // Note: Thread count must be set via PARLAY_NUM_THREADS environment variable
   // before the program starts, as ParlayLib initializes workers at startup
   
+  // Calculate mutation scale based on dimensions
+  float mutation_scale = 1.0f + std::sqrt(static_cast<float>(config.dimensions));
+  
   // Setup
   Pop_0::pop_size = config.pop_size;
   Pop_0::elite = config.elite;
-  Pop_0::mutation_scale = config.mutation_scale;
+  Pop_0::mutation_scale = mutation_scale;
   
   std::vector<int> topology = {1, config.dimensions};
   
@@ -116,7 +118,7 @@ BenchResult run_benchmark(const BenchConfig& config, bool verbose = true) {
     std::cout << "Dimensions:         " << config.dimensions << "\n";
     std::cout << "Generations:        " << config.generations << "\n";
     std::cout << "Elite Count:        " << config.elite << "\n";
-    std::cout << "Mutation Scale:     " << config.mutation_scale << "\n";
+    std::cout << "Mutation Scale:     " << mutation_scale << "\n";
     std::cout << "Threads:            " << config.num_threads << "\n";
     std::cout << "\nResults:\n";
     std::cout << "Best Fitness:       " << std::fixed << std::setprecision(6) << best_fitness << "\n";
@@ -153,10 +155,11 @@ void run_scaling_benchmark(bool csv_only = false) {
   
   int current_threads = parlay::num_workers();
   
-  // Benchmark configuration (larger workload to see scaling)
-  int pop_size = 1024;
-  int dimensions = 32;
-  int generations = 100;
+  // Benchmark configuration (scale with thread count for better scaling)
+  // Rule of thumb: at least 1000-10000 work items per thread
+  int pop_size = 2048;
+  int dimensions = 64;
+  int generations = 50;
   
   if (!csv_only) {
     std::cout << "Benchmark Configuration:\n";
@@ -170,7 +173,6 @@ void run_scaling_benchmark(bool csv_only = false) {
     pop_size,
     dimensions,
     generations,
-    20.0f,
     1,
     current_threads,
     "Scaling Benchmark"
@@ -280,11 +282,11 @@ int main(int argc, char** argv) {
     }
     
     if (argc >= 4) {
+      int dimensions = std::stoi(argv[2]);
       BenchConfig custom = {
         std::stoi(argv[1]),  // pop_size
-        std::stoi(argv[2]),  // dimensions
+        dimensions,          // dimensions
         std::stoi(argv[3]),  // generations
-        20.0f,               // mutation_scale
         1,                   // elite
         0,                   // num_threads (not used)
         "Custom Benchmark"
@@ -296,14 +298,14 @@ int main(int argc, char** argv) {
   
   // Default benchmark suite
   std::vector<BenchConfig> benchmarks = {
-    {128, 16, 100, 20.0f, 1, 0, "Small Population (128x16)"},
-    {256, 16, 100, 20.0f, 1, 0, "Medium Population (256x16)"},
-    {512, 16, 100, 20.0f, 1, 0, "Large Population (512x16)"},
-    {256, 32, 100, 20.0f, 1, 0, "High Dimensional (256x32)"},
-    {256, 64, 100, 20.0f, 1, 0, "Very High Dimensional (256x64)"},
-    {256, 16, 50,  20.0f, 1, 0, "Short Run (256x16x50)"},
-    {256, 16, 200, 20.0f, 1, 0, "Long Run (256x16x200)"},
-    {256, 16, 100, 20.0f, 5, 0, "High Elite Count (256x16, elite=5)"},
+    {128, 16, 100, 1, 0, "Small Population (128x16)"},
+    {256, 16, 100, 1, 0, "Medium Population (256x16)"},
+    {512, 16, 100, 1, 0, "Large Population (512x16)"},
+    {256, 32, 100, 1, 0, "High Dimensional (256x32)"},
+    {256, 64, 100, 1, 0, "Very High Dimensional (256x64)"},
+    {256, 16, 50,  1, 0, "Short Run (256x16x50)"},
+    {256, 16, 200, 1, 0, "Long Run (256x16x200)"},
+    {256, 16, 100, 5, 0, "High Elite Count (256x16, elite=5)"},
   };
   
   for (const auto& config : benchmarks) {
