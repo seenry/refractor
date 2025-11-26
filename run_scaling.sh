@@ -63,14 +63,14 @@ for threads in "${FILTERED_COUNTS[@]}"; do
     AVG_TIME=$(echo "$CSV_OUTPUT" | awk -F', ' '{print $2}')
     THROUGHPUT=$(echo "$CSV_OUTPUT" | awk -F', ' '{print $3}')
     
-    # Calculate speedup and efficiency
+    # Calculate speedup and efficiency (using awk to handle scientific notation)
     if [ -z "$BASELINE_TIME" ]; then
         BASELINE_TIME=$AVG_TIME
         SPEEDUP="1.00"
         EFFICIENCY="100.0"
     else
-        SPEEDUP=$(echo "scale=2; $BASELINE_TIME / $AVG_TIME" | bc)
-        EFFICIENCY=$(echo "scale=1; ($SPEEDUP / $threads) * 100" | bc)
+        SPEEDUP=$(awk "BEGIN {printf \"%.2f\", $BASELINE_TIME / $AVG_TIME}")
+        EFFICIENCY=$(awk "BEGIN {printf \"%.1f\", ($SPEEDUP / $threads) * 100}")
     fi
     
     # Append to CSV
@@ -94,11 +94,11 @@ echo "╔═══════════════════════�
 echo "║                    Scaling Summary                         ║"
 echo "╚════════════════════════════════════════════════════════════╝"
 echo ""
-printf "%-10s %12s %15s %12s %15s\n" "Threads" "Time (ms)" "Speedup" "Efficiency" "Throughput"
-printf "%-10s %12s %15s %12s %15s\n" "-------" "---------" "-------" "----------" "-----------"
+printf "%-10s %15s %15s %12s %15s\n" "Threads" "Time (ms)" "Speedup" "Efficiency" "Throughput"
+printf "%-10s %15s %15s %12s %15s\n" "-------" "---------" "-------" "----------" "-----------"
 
 tail -n +2 "$RESULT_DIR/summary.csv" | while IFS=',' read threads time throughput speedup eff; do
-    printf "%-10s %12s %15s %12s %15s\n" "$threads" "$time" "${speedup}x" "${eff}%" "${throughput} M/s"
+    printf "%-10s %15.2e %15s %12s %15s\n" "$threads" "$time" "${speedup}x" "${eff}%" "${throughput} M/s"
 done
 
 echo ""

@@ -15,10 +15,16 @@ auto get_rastrigin(std::vector<float> shift) {
     float A = 10.0f;
     float sum = 0.0f;
     int n = c.topology[1];
-    for (int i = 0; i < n; i++) {
+    // for (int i = 0; i < n; i++) {
+    //   float x = c.genome[0].d[0][i] - shift[i];
+    //   sum += (x * x) - A * std::cosf(2.0f * 3.14159265f * x);
+    // }
+
+    sum = parlay::reduce(parlay::tabulate(n, [&](size_t i) {
       float x = c.genome[0].d[0][i] - shift[i];
-      sum += (x * x) - A * std::cosf(2.0f * 3.14159265f * x);
-    }
+      return (x * x) - A * std::cosf(2.0f * 3.14159265f * x);
+    }));
+
     float r = A * static_cast<float>(n) + sum;
     return -r;
   };
@@ -158,8 +164,8 @@ void run_scaling_benchmark(bool csv_only = false) {
   // Benchmark configuration (scale with thread count for better scaling)
   // Rule of thumb: at least 1000-10000 work items per thread
   int pop_size = 2048;
-  int dimensions = 64;
-  int generations = 50;
+  int dimensions = 512;
+  int generations = 128;
   
   if (!csv_only) {
     std::cout << "Benchmark Configuration:\n";
