@@ -106,13 +106,21 @@ TESTCASE(chr_0_mutate_stats) {
   return 0;
 }
 
-auto get_restrigin(std::vector<float> shift) {
-  auto rastrigin = [shift](Chromosome_0& c) {
+int n_dimensions = 1024;
+std::vector<float> ref = []() {
+  std::vector<float> v(n_dimensions);
+  for (int i = 0; i < n_dimensions; i++) {
+    v[i] = (float)(i % 17) / 16.0f * 5.0f - 2.5f;
+  }
+  return v;
+}();
+auto get_restrigin() {
+  auto rastrigin = [](Chromosome_0& c) {
     float A = 10.0f;
     float sum = 0.0f;
     int n = c.topology[1];
     for (int i = 0; i < n; i++) {
-      float x = c.genome[0].d[0][i] - shift[i];
+      float x = c.genome[0].d[0][i] - ref[i];
       sum += (x * x) - A * std::cosf(2.0f * 3.14159265f * x);
     }
 
@@ -124,20 +132,15 @@ auto get_restrigin(std::vector<float> shift) {
 }
 // int integration_test_pop_size = 512;
 // int integration_n_gens = 128;
-int integration_test_pop_size = 200;
-int integration_n_gens = 400;
-std::vector<int> integration_topology = { 1, 24 };
-const std::vector<float> integration_opt = {
-  0.5f, -0.5f, 0.25f, -0.25f,
-  0.1f, -0.1f, 0.75f, -0.75f,
-  0.33f, -0.33f, 0.66f, -0.66f,
-  0.9f, -0.9f, 0.0f, 0.0f,
-  -0.5f, 1.1, 0.3f, -2.0f,
-  0.1f, -0.2f, 0.3f, -0.4f
-};
-float integration_m_scale = 26.0f;
-auto rast = get_restrigin(integration_opt);
+int integration_test_pop_size = 1024;
+int integration_n_gens = 1024;
+float f_dimensions = static_cast<float>(n_dimensions);
+std::vector<int> integration_topology = { 1, n_dimensions };
+float integration_m_scale = 1.0f;
+auto rast = get_restrigin();
 TESTCASE(evo_i_0) {
+  printf("\n");
+  
   Pop_0::pop_size = integration_test_pop_size;
   Pop_0::elite = integration_test_pop_size / 10;
   Pop_0::mutation_scale = integration_m_scale;
@@ -148,8 +151,9 @@ TESTCASE(evo_i_0) {
   std::vector<float> worst_fit(integration_n_gens);
   int gen = 0;
   population.evaluate_fitness(rast);
-  best_fit[gen] = -9999.0f;
-  worst_fit[gen] = 9999.0f;
+  best_fit[gen] = -999999.0f;
+  worst_fit[gen] = 999999.0f;
+  pop_fit[gen] = 0.0f;
   for (int i = 0; i < Pop_0::pop_size; i++) {
     pop_fit[gen] += population.fitnesses[i];
     if (population.fitnesses[i] > best_fit[gen]) {
@@ -166,8 +170,9 @@ TESTCASE(evo_i_0) {
   for (; gen < integration_n_gens; gen++) {
     population.evaluate_fitness(rast);
 
-    best_fit[gen] = -9999.0f;
-    worst_fit[gen] = 9999.0f;
+    best_fit[gen] = -999999.0f;
+    worst_fit[gen] = 999999.0f;
+    pop_fit[gen] = 0.0f;
     for (int i = 0; i < Pop_0::pop_size; i++) {
       pop_fit[gen] += population.fitnesses[i];
       if (population.fitnesses[i] > best_fit[gen]) {
@@ -178,16 +183,14 @@ TESTCASE(evo_i_0) {
       }
     }
 
-    population.sort();
-    population.crossover_and_mutate();
+    if (gen + 1 < integration_n_gens) {
+      population.sort();
+      population.crossover_and_mutate();
+    }
   }
 
-  float improvement = 0.0f;
-  for (int i = 0; i < Pop_0::pop_size; i++) {
-    improvement += population.fitnesses[i] - before[i];
-  }
-  improvement /= static_cast<float>(Pop_0::pop_size);
-  printf("improvement: %f\n", improvement);
+  printf("normalized best_i: %f\n", best_fit[0] / f_dimensions);
+  printf("normalized best_f:  %f\n", best_fit[integration_n_gens - 1] / f_dimensions);
   ASSERT(1 == 1);
 
   FILE* f = fopen("par.csv", "w");
@@ -201,9 +204,9 @@ TESTCASE(evo_i_0) {
 }
 
 TESTCASE(evo_i_1) {
+  printf("\n");
   Pop_1::pop_size = integration_test_pop_size;
   Pop_1::mutation_scale = integration_m_scale;
-  std::vector<int> topology = { 1, 24 };
 
   Pop_1 population(integration_topology, rast);
   int gen = 0;
@@ -240,12 +243,14 @@ TESTCASE(evo_i_1) {
   best_fit[gen] = population.f_max;
   worst_fit[gen] = population.f_min;
 
-  float improvement = 0.0f;
-  for (int i = 0; i < Pop_1::pop_size; i++) {
-    improvement += population.fitnesses[i] - before[i];
-  }
-  improvement /= static_cast<float>(Pop_1::pop_size);
-  printf("improvement: %f\n", improvement);
+  // float improvement = 0.0f;
+  // for (int i = 0; i < Pop_1::pop_size; i++) {
+  //   improvement += population.fitnesses[i] - before[i];
+  // }
+  // improvement /= static_cast<float>(Pop_1::pop_size);
+  // printf("improvement: %f\n", improvement);
+  printf("normalized best_i: %f\n", best_fit[0] / f_dimensions);
+  printf("normalized best_f:  %f\n", best_fit[integration_n_gens - 1] / f_dimensions);
   ASSERT(1 == 1);
 
   FILE* f = fopen("seq.csv", "w");
